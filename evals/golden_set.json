@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "description": "Golden set do GraphRAG — cada pergunta é ancorada em fatos do corpus/. 'expected_facts' são substrings que a resposta correta deve conter; 'hops' distingue single-hop (um documento responde) de multi-hop (exige atravessar o grafo); 'ci: true' marca o subconjunto rápido usado no gate de PR (o set completo roda no eval noturno/manual).",
+    "corpus_version": "2026-07",
+    "scoring": "substring match (case-insensitive) para acerto factual; métricas DeepEval para faithfulness/relevancy/completude"
+  },
+  "cases": [
+    { "id": "s01", "hops": 1, "ci": true,  "question": "Quem é a CTO da Aurora Varejo?", "expected_facts": ["Ana Ribeiro"] },
+    { "id": "s02", "hops": 1, "ci": true,  "question": "Quem lidera a equipe Plataforma de Dados?", "expected_facts": ["Bruno Alves"] },
+    { "id": "s03", "hops": 1, "ci": false, "question": "Quem lidera a equipe de Machine Learning?", "expected_facts": ["Carla Dias"] },
+    { "id": "s04", "hops": 1, "ci": false, "question": "Quem lidera a equipe de Segurança?", "expected_facts": ["Felipe Moura"] },
+    { "id": "s05", "hops": 1, "ci": false, "question": "Quais engenheiros fazem parte da equipe Plataforma de Dados?", "expected_facts": ["Diego Santos", "Gabriela Nunes"] },
+    { "id": "s06", "hops": 1, "ci": false, "question": "Quem são os integrantes da equipe de Machine Learning?", "expected_facts": ["Elena Costa", "Hugo Pereira"] },
+    { "id": "s07", "hops": 1, "ci": false, "question": "Que tipos de dados o Lakehouse Aurora armazena?", "expected_facts": ["vendas", "estoque", "clientes"] },
+    { "id": "s08", "hops": 1, "ci": true,  "question": "Qual equipe mantém o Painel Executivo?", "expected_facts": ["Plataforma de Dados"] },
+    { "id": "s09", "hops": 1, "ci": false, "question": "O que faz o Projeto Netuno?", "expected_facts": ["legado", "Lakehouse Aurora"] },
+    { "id": "s10", "hops": 1, "ci": false, "question": "O que o Projeto Órion desenvolve?", "expected_facts": ["Recomendador"] },
+    { "id": "s11", "hops": 1, "ci": false, "question": "Quem patrocina o Projeto Netuno?", "expected_facts": ["Ana Ribeiro"] },
+    { "id": "s12", "hops": 1, "ci": false, "question": "Sobre qual plataforma o Recomendador Aurora é construído?", "expected_facts": ["Lakehouse Aurora"] },
+    { "id": "s13", "hops": 1, "ci": false, "question": "Qual produto é o sistema de recomendação usado no site da Aurora Varejo?", "expected_facts": ["Recomendador Aurora"] },
+    { "id": "s14", "hops": 1, "ci": false, "question": "Qual a função de Elena Costa?", "expected_facts": ["cientista de dados"] },
+    { "id": "s15", "hops": 1, "ci": false, "question": "Qual a função de Hugo Pereira?", "expected_facts": ["engenheiro de machine learning"] },
+
+    { "id": "m01", "hops": 2, "ci": true,  "question": "Quem lidera a equipe que mantém o produto sobre o qual o Recomendador Aurora é construído?", "expected_facts": ["Bruno Alves"] },
+    { "id": "m02", "hops": 2, "ci": true,  "question": "A quem Carla Dias se reporta?", "expected_facts": ["Ana Ribeiro"] },
+    { "id": "m03", "hops": 2, "ci": true,  "question": "Quais produtos seriam afetados por uma indisponibilidade do Lakehouse Aurora?", "expected_facts": ["Recomendador", "Painel"] },
+    { "id": "m04", "hops": 2, "ci": false, "question": "A quem se reporta o líder da equipe que mantém o Lakehouse Aurora?", "expected_facts": ["Ana Ribeiro"] },
+    { "id": "m05", "hops": 2, "ci": true,  "question": "Por que o Projeto Órion não pode entrar em produção antes do fim do Projeto Netuno?", "expected_facts": ["migra"] },
+    { "id": "m06", "hops": 2, "ci": false, "question": "Qual equipe conduz o projeto do qual o Projeto Órion depende?", "expected_facts": ["Plataforma de Dados"] },
+    { "id": "m07", "hops": 2, "ci": false, "question": "Quais produtos a equipe de Diego Santos mantém?", "expected_facts": ["Lakehouse", "Painel"] },
+    { "id": "m08", "hops": 2, "ci": false, "question": "Quem lidera a equipe que conduz o projeto patrocinado por Ana Ribeiro?", "expected_facts": ["Bruno Alves"] },
+    { "id": "m09", "hops": 2, "ci": false, "question": "Em qual equipe trabalha a pessoa que lidera o Projeto Órion?", "expected_facts": ["Machine Learning"] },
+    { "id": "m10", "hops": 2, "ci": false, "question": "O produto mantido pela equipe de Carla Dias depende de qual outro produto?", "expected_facts": ["Lakehouse Aurora"] },
+    { "id": "m11", "hops": 3, "ci": true,  "question": "A quem se reporta a líder da equipe que mantém o produto que consome as tabelas de comportamento de clientes?", "expected_facts": ["Ana Ribeiro"] },
+    { "id": "m12", "hops": 2, "ci": false, "question": "Quais equipes seriam impactadas se o Projeto Netuno atrasasse?", "expected_facts": ["Machine Learning"] },
+    { "id": "m13", "hops": 2, "ci": false, "question": "Qual dashboard consome dados da plataforma mantida por Bruno Alves?", "expected_facts": ["Painel Executivo"] },
+    { "id": "m14", "hops": 2, "ci": false, "question": "Os colegas de equipe de Gabriela Nunes trabalham em qual projeto estratégico?", "expected_facts": ["Netuno"] },
+    { "id": "m15", "hops": 3, "ci": false, "question": "Qual pessoa da diretoria patrocina o projeto do qual depende a nova geração do sistema de recomendação?", "expected_facts": ["Ana Ribeiro"] }
+  ]
+}

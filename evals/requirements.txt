@@ -1,0 +1,4 @@
+deepeval>=3.0,<5
+pytest>=8.0
+requests>=2.31
+# o pipeline em si (app/requirements.txt) já deve estar instalado

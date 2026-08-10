@@ -134,13 +134,55 @@ A second question — *"A quem Carla Dias se reporta?"* — answered **"Ana Ribe
 (clean 2-hop). The retrieval consistently surfaces the right facts; the honest
 limitation is generation quality on the smallest model (see below).
 
+## The eval gate (DeepEval in CI)
+
+"How do you know a prompt change didn't degrade the RAG?" — this repo answers that
+with a **merge-blocking eval gate**. Every PR touching `app/`, `corpus/` or `evals/`
+runs a [DeepEval](https://deepeval.com) suite against a versioned golden set
+(`evals/golden_set.json`, 30 cases, 15 of them multi-hop); if a score drops below
+threshold, **the PR does not merge**.
+
+Four checks per case:
+
+| Check | What it catches | Gate |
+|---|---|---|
+| Factual hit (substring) | the answer misses a required fact | hard fail |
+| Faithfulness | the answer says things the retrieved context doesn't support | median ≥ 0.80 |
+| Answer relevancy | the answer talks around the question | median ≥ 0.75 |
+| Multi-hop completeness (G-Eval) | the answer stops at an intermediate fact instead of completing the chain | median ≥ 0.70 |
+
+Design choices that make the gate trustworthy rather than flaky:
+
+- **Median of 3 judge runs per metric** (`EVAL_RUNS`). LLM-as-judge is stochastic
+  even at temperature 0 with small models; the median absorbs it.
+- **The pipeline runs once per question** (session cache) — only the judge repeats.
+  Gate cost stays linear in the golden set, not in runs × metrics.
+- **Two scopes.** PRs run a fast 8-case subset (`EVAL_SCOPE=ci`); the nightly
+  scheduled run covers all 30 (`EVAL_SCOPE=full`).
+- **Local judge, zero cost.** The judge is the same Ollama the pipeline uses
+  (`evals/judge.py`), so CI needs no API key. Thresholds are calibrated against
+  *this* judge — they gate regressions, they are not absolute quality truth.
+
+```bash
+# with the stack up (make up && make ingest):
+pip install -r evals/requirements.txt
+make eval-gate    # PR subset (8 cases, median of 3)
+make eval-full    # entire golden set (30 cases)
+```
+
+The workflow lives in `.github/workflows/eval-gate.yml`.
+
 ## Design notes (being honest)
 
 - **Local models are small.** `llama3.2:3b` on CPU is the trade-off for zero cost
   and full offline operation; a larger model or an API would raise answer quality.
   The provider seam makes that switch trivial.
-- **Evaluation is LLM-as-judge**, in the spirit of Ragas (faithfulness + factual
-  hit on a golden set). Swapping in the real Ragas library is a natural next step.
+- **A 3B judge is a weak judge.** It scores generously and noisily compared to a
+  frontier model. The gate design compensates (median-of-N, thresholds calibrated
+  per judge), but treat the scores as regression signal, not absolute quality.
+- **CPU CI is slow.** The PR gate takes ~15-25 min on a GitHub runner because
+  Ollama runs on CPU. That's the price of zero API cost; pointing `JUDGE_MODEL` at
+  a paid provider via secrets makes it minutes.
 - **Entity extraction** uses a constrained JSON prompt rather than tool-calling,
   which is more reliable with small local models.
 
@@ -150,11 +192,18 @@ limitation is generation quality on the smallest model (see below).
 graphrag-multiagent/
 ├── docker-compose.yml          # neo4j, qdrant, ollama, app
 ├── corpus/                     # the deterministic knowledge base (.md)
+├── evals/                      # the merge-blocking eval gate (DeepEval)
+│   ├── golden_set.json         # 30 versioned cases (15 multi-hop) + ci subset
+│   ├── judge.py                # local Ollama judge (DeepEvalBaseLLM)
+│   ├── test_eval_gate.py       # faithfulness / relevancy / multi-hop G-Eval
+│   └── conftest.py             # pipeline runs once per question (cache)
+├── .github/workflows/
+│   └── eval-gate.yml           # PR gate (subset) + nightly (full set)
 └── app/graphrag/
     ├── ingest.py               # corpus -> Qdrant (vectors) + Neo4j (graph)
     ├── retrieval.py            # hybrid: vector search + graph traversal
     ├── agents.py               # LangGraph: Supervisor/Reader/Fact-Checker
-    ├── evaluate.py             # Ragas-style LLM-judge evaluation
+    ├── evaluate.py             # legacy quick eval (kept for `make eval`)
     ├── llm.py / stores.py      # Ollama client + Neo4j/Qdrant clients
     └── main.py                 # CLI (ingest / ask / graph / eval)
 ```
